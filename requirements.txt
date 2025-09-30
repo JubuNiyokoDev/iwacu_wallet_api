@@ -1,0 +1,12 @@
+Django
+djangorestframework
+django-cors-headers
+celery
+redis
+bitcoinlib
+cryptography
+django-extensions
+python-decouple
+psycopg2-binary
+gunicorn
+whitenoise
