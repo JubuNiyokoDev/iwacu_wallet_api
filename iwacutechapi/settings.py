@@ -148,26 +148,45 @@ EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="kithub")
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="interserver@kit-hub.com")
 ADMIN_EMAIL = config("ADMIN_EMAIL", default="jubuniyoko257@gmail.com")
 EMAIL_TIMEOUT = 30
+# ============================================
+# Redis Local WSL Configuration
+# ============================================
+REDIS_HOST = os.getenv("REDIS_HOST", "localhost")  # IP de WSL
+REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))  # Port Redis par défaut
+REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", "")  # Laisser vide si pas de mot de passe
 
-REDIS_HOST = os.getenv(
-    "REDIS_HOST", "redis-15693.c258.us-east-1-4.ec2.redns.redis-cloud.com"
-)
-REDIS_PORT = os.getenv("REDIS_PORT", "15693")
-REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", "M3pT1z0ORndX8PBUbyanN4Mdo2fyxhdt")
-REDIS_URL = f"redis://:{REDIS_PASSWORD}@{REDIS_HOST}:{REDIS_PORT}/0"
+# URL de connexion Redis pour Celery
+if REDIS_PASSWORD:
+    REDIS_URL = f"redis://:{REDIS_PASSWORD}@{REDIS_HOST}:{REDIS_PORT}/0"
+else:
+    REDIS_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/0"
 
+# ============================================
+# Celery Configuration (Synchronisation Blockchain)
+# ============================================
 CELERY_BROKER_URL = REDIS_URL
+CELERY_RESULT_BACKEND = REDIS_URL
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
-CELERY_RESULT_BACKEND = REDIS_URL
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = "Africa/Bujumbura"
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 
-# Celery Beat Schedule
-from celery.schedules import crontab
+# Sur Windows (si applicable)
+CELERY_WORKER_POOL = "solo"
 
+# ============================================
+# Celery Beat Schedule - Tâches périodiques
+# ============================================
 CELERY_BEAT_SCHEDULE = {
-    "sync-wallet-balances": {
-        "task": "core.tasks.sync_wallet_balances",
-        "schedule": crontab(minute="*/2"),  # Toutes les 2 minutes
+    # Synchroniser tous les wallets BTC/ETH toutes les 5 minutes
+    "sync-all-blockchain-balances": {
+        "task": "core.tasks.sync_all_blockchain_balances",
+        "schedule": 300.0,  # toutes les 5 minutes
+    },
+    # Vérifier les transactions en attente chaque minute
+    "check-pending-transactions": {
+        "task": "core.tasks.check_pending_transactions",
+        "schedule": 60.0,  # chaque minute
     },
 }
-CELERY_TIMEZONE = "UTC"

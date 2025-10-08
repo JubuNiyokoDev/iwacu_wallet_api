@@ -3,8 +3,6 @@ import logging
 from decimal import Decimal
 from wallet.models import Wallet
 from django.core.cache import cache
-from channels.layers import get_channel_layer
-from asgiref.sync import async_to_sync
 
 logger = logging.getLogger(__name__)
 
@@ -95,15 +93,6 @@ class BlockchainSyncService:
                 wallet.balance = real_balance
                 wallet.save()
                 print(f"[SYNC] {wallet.currency} {wallet.address[:20]}... : {old_balance} -> {real_balance}")
-                
-                # Notifier via WebSocket directement
-                cls._notify_balance_update(
-                    wallet.user.id,
-                    wallet.id, 
-                    wallet.currency,
-                    real_balance,
-                    old_balance
-                )
             
             return True
         except Exception as e:
@@ -150,39 +139,3 @@ class BlockchainSyncService:
         
 
     
-    @classmethod
-    def _notify_balance_update(cls, user_id, wallet_id, currency, new_balance, old_balance):
-        """Notifier mise à jour de solde via WebSocket"""
-        try:
-            channel_layer = get_channel_layer()
-            if channel_layer:
-                async_to_sync(channel_layer.group_send)(
-                    f'wallet_{user_id}',
-                    {
-                        'type': 'balance_update',
-                        'wallet_id': str(wallet_id),
-                        'currency': currency,
-                        'new_balance': str(new_balance),
-                        'old_balance': str(old_balance)
-                    }
-                )
-        except Exception as e:
-            logger.error(f"Erreur notification WebSocket: {e}")
-    
-    @classmethod
-    def notify_transaction_update(cls, user_id, transaction_id, status, message=""):
-        """Notifier mise à jour de transaction"""
-        try:
-            channel_layer = get_channel_layer()
-            if channel_layer:
-                async_to_sync(channel_layer.group_send)(
-                    f'wallet_{user_id}',
-                    {
-                        'type': 'transaction_update',
-                        'transaction_id': str(transaction_id),
-                        'status': status,
-                        'message': message
-                    }
-                )
-        except Exception as e:
-            logger.error(f"Erreur notification transaction: {e}")

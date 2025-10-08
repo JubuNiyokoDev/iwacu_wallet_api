@@ -3,6 +3,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from django.db.models import Sum
 from .models import Wallet, UTXO, ExchangeRate
+import time
 from .serializers import (
     WalletSerializer, WalletCreateSerializer, UTXOSerializer,
     ExchangeRateSerializer, WalletBalanceSerializer, SendCryptoSerializer
@@ -146,115 +147,85 @@ def send_crypto(request):
             print(f"[SEND_CRYPTO] Wallet address: {wallet.address}")
             print(f"[SEND_CRYPTO] DB balance: {wallet.balance} {currency}")
             
-            # ⚠️ IMPORTANT: Synchroniser le solde AVANT d'envoyer
-            if currency in ['BTC', 'ETH']:
-                print(f"[SEND_CRYPTO] Synchronizing balance from blockchain...")
-                BlockchainSyncService.sync_wallet_balance(wallet)
-                wallet.refresh_from_db()
-                print(f"[SEND_CRYPTO] Real balance after sync: {wallet.balance} {currency}")
-            
             # Variable pour stocker l'ancien solde
             old_balance = wallet.balance
             
-            # Vérifier le solde après synchronisation
-            if wallet.balance < amount:
+            # Vérifier le solde DISPONIBLE (en tenant compte des pending)
+            available_balance = wallet.get_available_balance()
+            if available_balance < amount:
                 return Response({
-                    'error': f'Amafaranga ntahagije. Disponible: {wallet.balance} {currency}, Usaba: {amount} {currency}',
-                    'balance': str(wallet.balance),
+                    'error': f'Amafaranga ntahagije. Disponible: {available_balance} {currency}, Usaba: {amount} {currency}',
+                    'balance': str(available_balance),
                     'required': str(amount)
                 }, status=status.HTTP_400_BAD_REQUEST)
             
             if currency == 'BTC':
                 # Vraie transaction Bitcoin testnet
                 try:
-                    from bitcoinlib.wallets import Wallet as BitcoinWallet, wallet_delete
-                    from bitcoinlib.keys import HDKey
+                    print(f"[BTC] Starting BTC transaction...")
                     
-                    wallet_name = f"wallet_{wallet.id}"
-                    private_key = wallet.private_key_encrypted.replace('encrypted_', '')
+                    # Utiliser BlockchainService pour obtenir les UTXOs rapidement
+                    from core.services.blockchain_sync_service import BlockchainSyncService
+                    from core.services.btc_transaction_service import BTCTransactionService
                     
-                    # Supprimer le wallet s'il existe déjà pour éviter les conflits
-                    try:
-                        wallet_delete(wallet_name, force=True)
-                    except:
-                        pass
-                    
-                    # Créer le wallet avec la clé privée
-                    try:
-                        btc_wallet = BitcoinWallet.create(
-                            wallet_name,
-                            keys=private_key,
-                            network='testnet'
-                        )
-                    except Exception as e:
-                        print(f"[BTC] Error creating wallet: {e}")
-                        return Response({
-                            'error': f'Ikosa mu gukora wallet: {str(e)}'
-                        }, status=status.HTTP_400_BAD_REQUEST)
-                    
-                    # Vérifier le solde réel sur blockchain
-                    btc_wallet.scan()
-                    real_balance = btc_wallet.balance() / 1e8  # Convertir satoshi en BTC
-                    
+                    # Vérifier rapidement le solde réel
+                    real_balance = BlockchainSyncService.get_real_btc_balance(wallet.address)
                     print(f"[BTC] Real balance: {real_balance} BTC, Requested: {amount} BTC")
                     
-                    if real_balance < float(amount):
-                        # Nettoyer le wallet temporaire
-                        try:
-                            wallet_delete(wallet_name, force=True)
-                        except:
-                            pass
-                        
-                        # Message d'erreur plus détaillé
+                    # Estimer les frais
+                    fee = BTCTransactionService.estimate_fee(
+                        wallet.address, 
+                        to_address, 
+                        int(float(amount) * 1e8)
+                    )
+                    
+                    # Vérifier si le solde est suffisant (montant + frais)
+                    total_needed = float(amount) + float(fee)
+                    
+                    if real_balance < total_needed:
+                        # Message d'erreur
                         if real_balance == 0:
                             error_msg = (
                                 f'Wallet yawe nta BTC ifite kuri blockchain. '
                                 f'Ugomba kubanza kwakira BTC testnet. '
-                                f'Koresha Bitcoin testnet faucet: https://testnet-faucet.mempool.co/ '
-                                f'Aderesi yawe: {wallet.address}'
+                                f'Faucet: https://testnet-faucet.mempool.co/ '
+                                f'Aderesi: {wallet.address}'
                             )
                         else:
                             error_msg = (
                                 f'Amafaranga ntahagije kuri blockchain. '
-                                f'Disponible: {real_balance} BTC, '
-                                f'Usaba: {amount} BTC'
+                                f'Disponible: {real_balance} BTC, Usaba: {amount} BTC + {fee} BTC (frais) = {total_needed} BTC'
                             )
                         
                         return Response({
                             'error': error_msg,
                             'balance': str(real_balance),
-                            'required': str(amount),
+                            'required': str(total_needed),
+                            'amount': str(amount),
+                            'fee': str(fee),
                             'address': wallet.address
                         }, status=status.HTTP_400_BAD_REQUEST)
                     
-                    # ⚠️ IMPORTANT: Créer la vraie transaction blockchain AVANT de toucher la DB
-                    try:
-                        tx = btc_wallet.send_to(to_address, int(float(amount) * 1e8))
-                    except Exception as e:
-                        print(f"[BTC] Error sending transaction: {e}")
-                        # Nettoyer le wallet temporaire
-                        try:
-                            wallet_delete(wallet_name, force=True)
-                        except:
-                            pass
-                        
+                    # Récupérer la clé privée
+                    private_key_hex = wallet.private_key_encrypted.replace('encrypted_', '')
+                    
+                    # ✅ Envoyer la vraie transaction à la blockchain
+                    success, txid, error_msg = BTCTransactionService.send_btc_transaction(
+                        from_address=wallet.address,
+                        to_address=to_address,
+                        amount_btc=amount,
+                        private_key_hex=private_key_hex
+                    )
+                    
+                    if not success:
+                        print(f"[BTC] Transaction failed: {error_msg}")
                         return Response({
-                            'error': f'Ikosa mu kohereza: {str(e)}'
+                            'error': f'Ikosa mu kohereza transaction: {error_msg}'
                         }, status=status.HTTP_400_BAD_REQUEST)
                     
-                    # Vérifier que la transaction a réussi
-                    if not tx or not tx.txid:
-                        # Nettoyer le wallet temporaire
-                        try:
-                            wallet_delete(wallet_name, force=True)
-                        except:
-                            pass
-                        
-                        return Response({
-                            'error': 'Ikosa mu kohereza transaction kuri blockchain'
-                        }, status=status.HTTP_400_BAD_REQUEST)
+                    print(f"[BTC] Transaction sent successfully: {txid}")
                     
-                    # ✅ Transaction blockchain réussie, maintenant mettre à jour la DB
+                    # Créer l'enregistrement de transaction
                     transaction = Transaction.objects.create(
                         user=request.user,
                         from_wallet=wallet,
@@ -264,35 +235,19 @@ def send_crypto(request):
                         transaction_type='SEND',
                         status='PENDING',
                         memo=memo,
-                        txid=tx.txid,
-                        fee=Decimal(str(tx.fee / 1e8))
+                        txid=txid,
+                        fee=fee
                     )
                     
-                    # Mettre à jour le solde local
-                    new_balance = Decimal(str(real_balance - float(amount) - (tx.fee / 1e8)))
-                    wallet.balance = new_balance
-                    wallet.save()
-                    
-                    # Notifier via WebSocket
-                    BlockchainSyncService._notify_balance_update(
-                        request.user.id,
-                        wallet.id,
-                        currency,
-                        new_balance,
-                        old_balance
-                    )
-                    
-                    BlockchainSyncService.notify_transaction_update(
-                        request.user.id,
-                        transaction.id,
-                        'PENDING',
-                        f'Transaction BTC envoyée: {amount} BTC'
-                    )
+                    # ✅ NE PAS déduire le solde maintenant - la sync blockchain le fera
+                    # Le solde disponible sera calculé dynamiquement (balance - pending)
+                    print(f"[BTC] Transaction created in DB: {txid}")
+                    print(f"[BTC] Balance blockchain: {wallet.balance}, Available: {wallet.get_available_balance()}")
                     
                     # Vérifier si le destinataire est un utilisateur interne
                     try:
                         receiver_wallet = Wallet.objects.get(address=to_address, currency=currency)
-                        receiver_tx = Transaction.objects.create(
+                        Transaction.objects.create(
                             user=receiver_wallet.user,
                             to_wallet=receiver_wallet,
                             from_address=wallet.address,
@@ -300,46 +255,31 @@ def send_crypto(request):
                             currency=currency,
                             transaction_type='RECEIVE',
                             status='PENDING',
-                            txid=tx.txid,
+                            txid=txid,
                             memo=memo
-                        )
-                        
-                    # Notifier le destinataire
-                        BlockchainSyncService.notify_transaction_update(
-                            receiver_wallet.user.id,
-                            receiver_tx.id,
-                            'PENDING',
-                            f'Transaction BTC reçue: {amount} BTC'
                         )
                     except Wallet.DoesNotExist:
                         pass  # Destinataire externe
                     
-                    # Nettoyer le wallet temporaire après succès
-                    try:
-                        wallet_delete(wallet_name, force=True)
-                    except:
-                        pass
+                    # Rafraîchir le wallet pour obtenir les nouvelles valeurs
+                    wallet.refresh_from_db()
                     
                     return Response({
-                        'message': 'Transaction yoherejwe kuri blockchain',
+                        'message': 'Transaction yoherejwe kuri blockchain neza',
                         'transaction_id': str(transaction.id),
-                        'txid': tx.txid,
+                        'txid': txid,
                         'status': 'PENDING',
-                        'fee': str(tx.fee / 1e8),
-                        'explorer_url': f'https://blockstream.info/testnet/tx/{tx.txid}'
+                        'fee': str(fee),
+                        'new_balance': str(wallet.balance),
+                        'available_balance': str(wallet.get_available_balance()),
+                        'pending_amount': str(amount + fee),
+                        'explorer_url': f'https://blockstream.info/testnet/tx/{txid}'
                     })
                         
                 except Exception as e:
                     import traceback
                     traceback.print_exc()
-                    
-                    # Nettoyer le wallet temporaire en cas d'erreur
-                    try:
-                        from bitcoinlib.wallets import wallet_delete
-                        wallet_name = f"wallet_{wallet.id}"
-                        wallet_delete(wallet_name, force=True)
-                    except:
-                        pass
+                    print(f"[BTC] Error: {str(e)}")
                     
                     return Response({
                         'error': f'Ikosa mu kohereza Bitcoin: {str(e)}'
@@ -405,26 +345,11 @@ def send_crypto(request):
                         fee=Decimal(str(fee_eth))
                     )
                     
-                    # Mettre à jour le solde
-                    new_balance = Decimal(str(balance_eth - float(amount) - fee_eth))
-                    wallet.balance = new_balance
-                    wallet.save()
+                    # ✅ NE PAS déduire le solde - la sync le fera
+                    print(f"[ETH] Balance blockchain: {wallet.balance}, Available: {wallet.get_available_balance()}")
                     
-                    # Notifier via WebSocket
-                    BlockchainSyncService._notify_balance_update(
-                        request.user.id,
-                        wallet.id,
-                        currency,
-                        new_balance,
-                        old_balance
-                    )
-                    
-                    BlockchainSyncService.notify_transaction_update(
-                        request.user.id,
-                        transaction.id,
-                        'PENDING',
-                        f'Transaction ETH envoyée: {amount} ETH'
-                    )
+                    # Rafraîchir le wallet
+                    wallet.refresh_from_db()
                     
                     return Response({
                         'message': 'Transaction ETH yoherejwe kuri blockchain',
@@ -432,6 +357,9 @@ def send_crypto(request):
                         'txid': txid,
                         'status': 'PENDING',
                         'fee': str(fee_eth),
+                        'new_balance': str(wallet.balance),
+                        'available_balance': str(wallet.get_available_balance()),
+                        'pending_amount': str(Decimal(str(amount)) + Decimal(str(fee_eth))),
                         'explorer_url': f'https://sepolia.etherscan.io/tx/{txid}'
                     })
                     
@@ -462,21 +390,7 @@ def send_crypto(request):
                 wallet.balance = new_balance
                 wallet.save()
                 
-                # Notifier via WebSocket
-                BlockchainSyncService._notify_balance_update(
-                    request.user.id,
-                    wallet.id,
-                    currency,
-                    new_balance,
-                    old_balance
-                )
-                
-                BlockchainSyncService.notify_transaction_update(
-                    request.user.id,
-                    transaction.id,
-                    'CONFIRMED',
-                    f'Transaction {currency} envoyée: {amount} {currency}'
-                )
+                print(f"[{currency}] Balance updated: {old_balance} → {new_balance}")
                 
                 # Ajouter au destinataire si interne
                 try:
@@ -484,7 +398,7 @@ def send_crypto(request):
                     receiver_old_balance = receiver_wallet.balance
                     receiver_new_balance = receiver_wallet.balance + amount
                     
-                    receiver_tx = Transaction.objects.create(
+                    Transaction.objects.create(
                         user=receiver_wallet.user,
                         to_wallet=receiver_wallet,
                         from_address=wallet.address,
@@ -498,21 +412,7 @@ def send_crypto(request):
                     receiver_wallet.balance = receiver_new_balance
                     receiver_wallet.save()
                     
-                    # Notifier le destinataire
-                    BlockchainSyncService._notify_balance_update(
-                        receiver_wallet.user.id,
-                        receiver_wallet.id,
-                        currency,
-                        receiver_new_balance,
-                        receiver_old_balance
-                    )
-                    
-                    BlockchainSyncService.notify_transaction_update(
-                        receiver_wallet.user.id,
-                        receiver_tx.id,
-                        'CONFIRMED',
-                        f'Transaction {currency} reçue: {amount} {currency}'
-                    )
+                    print(f"[{currency}] Receiver balance updated: {receiver_old_balance} → {receiver_new_balance}")
                 except Wallet.DoesNotExist:
                     pass
             
@@ -683,26 +583,44 @@ def refresh_balance(request, wallet_id):
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
 def refresh_all_balances(request):
-    """Actualiser tous les soldes"""
+    """Actualiser tous les soldes depuis la blockchain"""
     from core.services.blockchain_sync_service import BlockchainSyncService
     
     user_wallets = request.user.wallets.filter(is_active=True)
     synced_count = 0
+    errors = []
     
     for wallet in user_wallets.filter(currency__in=['BTC', 'ETH']):
         try:
+            print(f"[REFRESH] Syncing {wallet.currency} wallet {wallet.address}")
+            old_balance = wallet.balance
             success = BlockchainSyncService.sync_wallet_balance(wallet)
+            wallet.refresh_from_db()
+            
             if success:
                 synced_count += 1
+                print(f"[REFRESH] {wallet.currency}: {old_balance} → {wallet.balance}")
+            else:
+                errors.append(f"{wallet.currency}: sync failed")
         except Exception as e:
-            print(f"Erreur sync wallet {wallet.id}: {e}")
+            error_msg = f"{wallet.currency}: {str(e)}"
+            errors.append(error_msg)
+            print(f"[REFRESH] Error sync wallet {wallet.id}: {e}")
     
-    return Response({
+    # Rafraîchir les données
+    user_wallets = request.user.wallets.filter(is_active=True)
+    
+    response_data = {
         'message': f'{synced_count} wallets synchronisés',
         'synced_count': synced_count,
         'total_wallets': user_wallets.count(),
         'wallets': WalletSerializer(user_wallets, many=True).data
-    })
+    }
+    
+    if errors:
+        response_data['errors'] = errors
+    
+    return Response(response_data)
 
 @api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])

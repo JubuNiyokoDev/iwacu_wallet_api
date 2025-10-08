@@ -27,6 +27,33 @@ class Wallet(models.Model):
     
     def __str__(self):
         return f"{self.user.email} - {self.currency} Wallet"
+    
+    def get_available_balance(self):
+        """
+        Calcule le solde disponible en tenant compte des transactions PENDING sortantes.
+        Le solde blockchain (self.balance) moins les montants en attente d'envoi.
+        """
+        from transactions.models import Transaction
+        from django.db.models import Sum
+        
+        # Montant total des transactions SEND en attente
+        pending_sends = Transaction.objects.filter(
+            from_wallet=self,
+            transaction_type='SEND',
+            status='PENDING'
+        ).aggregate(total=Sum('amount'))['total'] or Decimal('0')
+        
+        # Frais des transactions SEND en attente
+        pending_fees = Transaction.objects.filter(
+            from_wallet=self,
+            transaction_type='SEND',
+            status='PENDING'
+        ).aggregate(total=Sum('fee'))['total'] or Decimal('0')
+        
+        # Solde disponible = solde blockchain - (montants + frais en attente)
+        available = self.balance - pending_sends - pending_fees
+        
+        return max(available, Decimal('0'))  # Ne jamais retourner négatif
 
 class UTXO(models.Model):
     """Unspent Transaction Output - pour gérer les entrées Bitcoin"""

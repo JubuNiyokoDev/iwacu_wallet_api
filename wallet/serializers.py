@@ -8,19 +8,44 @@ logger = logging.getLogger(__name__)
 
 class WalletSerializer(serializers.ModelSerializer):
     balance_formatted = serializers.SerializerMethodField()
+    available_balance = serializers.SerializerMethodField()
+    pending_amount = serializers.SerializerMethodField()
     
     class Meta:
         model = Wallet
-        fields = ('id', 'currency', 'address', 'balance', 'balance_formatted', 'network', 'is_active', 'created_at')
-        read_only_fields = ('id', 'address', 'balance', 'network', 'created_at')
+        fields = ('id', 'currency', 'address', 'balance', 'available_balance', 'pending_amount', 'balance_formatted', 'network', 'is_active', 'created_at')
+        read_only_fields = ('id', 'address', 'balance', 'available_balance', 'pending_amount', 'network', 'created_at')
     
     def get_balance_formatted(self, obj):
+        # Utiliser le solde disponible pour l'affichage
+        available = obj.get_available_balance()
         if obj.currency in ['BTC', 'BCT']:
-            return f"{obj.balance:.8f} {obj.currency}"
+            return f"{available:.8f} {obj.currency}"
         elif obj.currency == 'FBU':
-            return f"{obj.balance:,.0f} FBU"
+            return f"{available:,.0f} FBU"
         else:
-            return f"{obj.balance:.6f} {obj.currency}"
+            return f"{available:.6f} {obj.currency}"
+    
+    def get_available_balance(self, obj):
+        """Solde disponible (balance - pending)"""
+        return str(obj.get_available_balance())
+    
+    def get_pending_amount(self, obj):
+        """Montant total en attente (SEND PENDING)"""
+        from transactions.models import Transaction
+        from django.db.models import Sum
+        
+        pending = Transaction.objects.filter(
+            from_wallet=obj,
+            transaction_type='SEND',
+            status='PENDING'
+        ).aggregate(
+            total_amount=Sum('amount'),
+            total_fee=Sum('fee')
+        )
+        
+        total = (pending['total_amount'] or Decimal('0')) + (pending['total_fee'] or Decimal('0'))
+        return str(total)
 
 class WalletCreateSerializer(serializers.Serializer):
     currency = serializers.CharField(max_length=10)

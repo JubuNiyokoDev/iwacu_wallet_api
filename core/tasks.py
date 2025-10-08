@@ -67,30 +67,18 @@ def check_pending_transactions():
                             tx.block_height = data.get('block_height')
                             tx.save()
                             
-                            # Notifier l'utilisateur
-                            BlockchainSyncService.notify_transaction_update(
-                                tx.user.id,
-                                tx.id,
-                                'CONFIRMED',
-                                f'Transaction BTC confirmée: {tx.amount} BTC'
-                            )
+                            logger.info(f"✅ Transaction BTC {tx.txid} confirmée ({confirmations} confirmations)")
                             
-                            # Si c'est une réception, mettre à jour le solde du destinataire
-                            if tx.transaction_type == 'RECEIVE' and tx.to_wallet:
-                                old_balance = tx.to_wallet.balance
-                                tx.to_wallet.balance += tx.amount
-                                tx.to_wallet.save()
-                                
-                                BlockchainSyncService._notify_balance_update(
-                                    tx.user.id,
-                                    tx.to_wallet.id,
-                                    tx.currency,
-                                    tx.to_wallet.balance,
-                                    old_balance
-                                )
+                            # Synchroniser le solde depuis la blockchain pour les deux wallets
+                            if tx.from_wallet:
+                                BlockchainSyncService.sync_wallet_balance(tx.from_wallet)
+                                logger.info(f"💰 Solde expéditeur synchronisé: {tx.from_wallet.balance}")
+                            
+                            if tx.to_wallet:
+                                BlockchainSyncService.sync_wallet_balance(tx.to_wallet)
+                                logger.info(f"💰 Solde destinataire synchronisé: {tx.to_wallet.balance}")
                             
                             updated_count += 1
-                            logger.info(f"Transaction BTC {tx.txid} confirmée")
                 
                 elif tx.currency == 'ETH':
                     # Vérifier sur Etherscan Sepolia
@@ -109,38 +97,28 @@ def check_pending_transactions():
                             tx.confirmations = 1
                             tx.save()
                             
-                            # Notifier l'utilisateur
-                            BlockchainSyncService.notify_transaction_update(
-                                tx.user.id,
-                                tx.id,
-                                'CONFIRMED',
-                                f'Transaction ETH confirmée: {tx.amount} ETH'
-                            )
+                            logger.info(f"✅ Transaction ETH {tx.txid} confirmée")
                             
-                            # Si c'est une réception, mettre à jour le solde du destinataire
-                            if tx.transaction_type == 'RECEIVE' and tx.to_wallet:
-                                old_balance = tx.to_wallet.balance
-                                tx.to_wallet.balance += tx.amount
-                                tx.to_wallet.save()
-                                
-                                BlockchainSyncService._notify_balance_update(
-                                    tx.user.id,
-                                    tx.to_wallet.id,
-                                    tx.currency,
-                                    tx.to_wallet.balance,
-                                    old_balance
-                                )
+                            # Synchroniser le solde depuis la blockchain pour les deux wallets
+                            if tx.from_wallet:
+                                BlockchainSyncService.sync_wallet_balance(tx.from_wallet)
+                                logger.info(f"💰 Solde expéditeur synchronisé: {tx.from_wallet.balance}")
+                            
+                            if tx.to_wallet:
+                                BlockchainSyncService.sync_wallet_balance(tx.to_wallet)
+                                logger.info(f"💰 Solde destinataire synchronisé: {tx.to_wallet.balance}")
                             
                             updated_count += 1
-                            logger.info(f"Transaction ETH {tx.txid} confirmée")
                             
             except Exception as e:
-                logger.error(f"Erreur vérification transaction {tx.id}: {e}")
+                logger.error(f"❌ Erreur vérification transaction {tx.id}: {e}")
                 continue
         
-        logger.info(f"Vérifié {len(pending_txs)} transactions, {updated_count} confirmées")
-        return f"Vérifié {len(pending_txs)} transactions, {updated_count} confirmées"
+        result_msg = f"✅ Vérifié {len(pending_txs)} transactions, {updated_count} confirmées"
+        logger.info(result_msg)
+        return result_msg
         
     except Exception as e:
-        logger.error(f"Erreur vérification transactions: {e}")
-        return f"Erreur: {e}"
+        error_msg = f"❌ Erreur vérification transactions: {e}"
+        logger.error(error_msg)
+        return error_msg
