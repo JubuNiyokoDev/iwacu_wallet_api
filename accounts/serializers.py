@@ -11,6 +11,13 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         model = User
         fields = ('email', 'username', 'password', 'password_confirm')
     
+    def validate_email(self, value):
+        # Vérifier si l'email existe déjà avec un compte vérifié
+        existing_user = User.objects.filter(email=value).first()
+        if existing_user and existing_user.is_email_verified:
+            raise serializers.ValidationError("Email irasanzwe ikoreshwa")
+        return value
+    
     def validate(self, attrs):
         if attrs['password'] != attrs['password_confirm']:
             raise serializers.ValidationError("Amabanga ntabwo ahwanye")
@@ -18,6 +25,13 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
     
     def create(self, validated_data):
         validated_data.pop('password_confirm')
+        email = validated_data['email']
+        
+        # Supprimer l'ancien compte non vérifié s'il existe
+        existing_user = User.objects.filter(email=email, is_email_verified=False).first()
+        if existing_user:
+            existing_user.delete()
+        
         user = User.objects.create_user(**validated_data)
         return user
 
@@ -33,8 +47,6 @@ class UserLoginSerializer(serializers.Serializer):
             user = authenticate(username=email, password=password)
             if not user:
                 raise serializers.ValidationError("Email canke ijambo ry'ibanga ntibikwiye")
-            if not user.is_email_verified:
-                raise serializers.ValidationError("Ugomba kwemeza email yawe mbere")
             attrs['user'] = user
         return attrs
 
@@ -54,6 +66,6 @@ class BiometricSetupSerializer(serializers.Serializer):
     
     def validate_public_key(self, value):
         # Validation basique de la clé publique biométrique
-        if len(value) < 32:
+        if len(value) < 10:
             raise serializers.ValidationError("Urufunguzo rw'ibanga ntirukwiye")
         return value

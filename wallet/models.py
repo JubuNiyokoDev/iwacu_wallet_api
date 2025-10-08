@@ -6,18 +6,13 @@ from decimal import Decimal
 User = get_user_model()
 
 class Wallet(models.Model):
-    CURRENCY_CHOICES = [
-        ('BCT', 'Bitcoin Testnet'),
-        ('FBU', 'Franc Burundais'),
-        ('USDT', 'USDT Testnet'),
-    ]
-    
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='wallets')
-    currency = models.CharField(max_length=10, choices=CURRENCY_CHOICES)
+    currency = models.CharField(max_length=10)  # Dynamic - no choices constraint
     address = models.CharField(max_length=255, unique=True)
-    private_key_encrypted = models.TextField()
-    public_key = models.TextField()
+    private_key_encrypted = models.TextField(blank=True)
+    public_key = models.TextField(blank=True)
+    network = models.CharField(max_length=20, default='mainnet')  # testnet/mainnet
     balance = models.DecimalField(max_digits=18, decimal_places=8, default=Decimal('0'))
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -25,6 +20,10 @@ class Wallet(models.Model):
     
     class Meta:
         unique_together = ['user', 'currency']
+        indexes = [
+            models.Index(fields=['user', 'currency', 'is_active']),
+            models.Index(fields=['currency', 'network']),
+        ]
     
     def __str__(self):
         return f"{self.user.email} - {self.currency} Wallet"

@@ -7,6 +7,7 @@ urlpatterns = [
     path('stats/', views.transaction_stats, name='transaction_stats'),
     path('exchange/', views.create_exchange, name='create_exchange'),
     path('exchange/history/', views.exchange_history, name='exchange_history'),
+    path('exchange-history/', views.exchange_history, name='exchange_history_alt'),
     path('<uuid:pk>/', views.TransactionDetailView.as_view(), name='transaction_detail'),
     path('<uuid:transaction_id>/cancel/', views.cancel_transaction, name='cancel_transaction'),
     path('check-status/<str:txid>/', views.check_transaction_status, name='check_transaction_status'),

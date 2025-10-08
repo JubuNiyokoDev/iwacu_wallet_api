@@ -19,7 +19,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = config("SECRET_KEY", default="replace_me")
 DEBUG = config("DEBUG", default=False, cast=bool)
 
-ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="umuhoratech.btcshule.com").split(",")
+ALLOWED_HOSTS = config(
+    "ALLOWED_HOSTS", default="umuhoratech.btcshule.com,192.168.0.203"
+).split(",")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -29,10 +31,12 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "rest_framework.authtoken",
     "corsheaders",
     "accounts",
     "wallet",
     "transactions",
+    "core",
 ]
 
 MIDDLEWARE = [
@@ -67,19 +71,27 @@ TEMPLATES = [
 WSGI_APPLICATION = "iwacutechapi.wsgi.application"
 
 # --- Database MySQL ---
+# DATABASES = {
+#     "default": {
+#         "ENGINE": "django.db.backends.mysql",
+#         "NAME": config(
+#             "DB_NAME", default="btcshulevgfhnehg_btcshulevgfhnehg_iwacutechadb"
+#         ),
+#         "USER": config("DB_USER", default="btcshulevgfhnehg_iwacutechuser"),
+#         "PASSWORD": config("DB_PASSWORD", default="JubuIsMyRealLifeIn+257"),
+#         "HOST": config("DB_HOST", default="localhost"),
+#         "PORT": config("DB_PORT", default="3306"),
+#         "OPTIONS": {
+#             "charset": "utf8mb4",
+#         },
+#     }
+# }
+
+
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.mysql",
-        "NAME": config(
-            "DB_NAME", default="btcshulevgfhnehg_btcshulevgfhnehg_iwacutechadb"
-        ),
-        "USER": config("DB_USER", default="btcshulevgfhnehg_iwacutechuser"),
-        "PASSWORD": config("DB_PASSWORD", default="JubuIsMyRealLifeIn+257"),
-        "HOST": config("DB_HOST", default="localhost"),
-        "PORT": config("DB_PORT", default="3306"),
-        "OPTIONS": {
-            "charset": "utf8mb4",
-        },
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
     }
 }
 
@@ -127,18 +139,35 @@ BTC_TESTNET_URL = "https://blockstream.info/testnet/api/"
 BTC_MAINNET_URL = "https://blockstream.info/api/"
 
 # Email
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = config("EMAIL_HOST", default="send.one.com")
 EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="interserver@kit-hub.com")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="kithub")
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="interserver@kit-hub.com")
+ADMIN_EMAIL = config("ADMIN_EMAIL", default="jubuniyoko257@gmail.com")
+EMAIL_TIMEOUT = 30
 
-CELERY_BROKER_URL = config(
-    "CELERY_BROKER_URL",
-    default="redis-15693.c258.us-east-1-4.ec2.redns.redis-cloud.com/15693",
+REDIS_HOST = os.getenv(
+    "REDIS_HOST", "redis-15693.c258.us-east-1-4.ec2.redns.redis-cloud.com"
 )
-CELERY_RESULT_BACKEND = config(
-    "CELERY_RESULT_BACKEND",
-    default="redis-15693.c258.us-east-1-4.ec2.redns.redis-cloud.com/15693",
-)
+REDIS_PORT = os.getenv("REDIS_PORT", "15693")
+REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", "M3pT1z0ORndX8PBUbyanN4Mdo2fyxhdt")
+REDIS_URL = f"redis://:{REDIS_PASSWORD}@{REDIS_HOST}:{REDIS_PORT}/0"
+
+CELERY_BROKER_URL = REDIS_URL
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_BACKEND = REDIS_URL
+
+# Celery Beat Schedule
+from celery.schedules import crontab
+
+CELERY_BEAT_SCHEDULE = {
+    "sync-wallet-balances": {
+        "task": "core.tasks.sync_wallet_balances",
+        "schedule": crontab(minute="*/2"),  # Toutes les 2 minutes
+    },
+}
+CELERY_TIMEZONE = "UTC"

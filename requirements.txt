@@ -4,6 +4,7 @@ django-cors-headers
 celery
 redis
 bitcoinlib
+eth_account
 cryptography
 django-extensions
 python-decouple
