@@ -4,6 +4,25 @@ from typing import Dict, List, Optional, Any
 from django.core.cache import cache
 from .yadio_service import YadioService
 
+class ExchangeRateService:
+    """Service de taux de change alternatif"""
+    
+    @classmethod
+    def get_usd_bif_rate(cls) -> Optional[float]:
+        """Obtenir le taux USD/BIF depuis une API fiable"""
+        try:
+            # API gratuite et fiable pour les taux de change
+            response = requests.get(
+                "https://api.exchangerate-api.com/v4/latest/USD",
+                timeout=5
+            )
+            if response.status_code == 200:
+                data = response.json()
+                return data.get('rates', {}).get('BIF', 7100.0)
+        except Exception:
+            pass
+        return None
+
 logger = logging.getLogger(__name__)
 
 class BlockchainService:
@@ -26,6 +45,7 @@ class BlockchainService:
             # Mapping des cryptos supportées
             crypto_mapping = {
                 'BTC': {'id': 'bitcoin', 'name': 'Bitcoin', 'testnet': True},
+                'SATS': {'id': 'bitcoin', 'name': 'Satoshi', 'testnet': True, 'is_subunit': True, 'parent': 'BTC', 'conversion': 100000000},
                 'ETH': {'id': 'ethereum', 'name': 'Ethereum', 'testnet': True},
                 'USDT': {'id': 'tether', 'name': 'Tether USD', 'testnet': False},
                 'USDC': {'id': 'usd-coin', 'name': 'USD Coin', 'testnet': False},
@@ -64,7 +84,23 @@ class BlockchainService:
                 'coingecko_id': 'bitcoin'
             })
             
-            # 2. Ajouter FBU en deuxième
+            # 2. Ajouter SATS (Satoshi) en deuxième
+            sats_price = btc_price / 100000000  # 1 BTC = 100,000,000 SATS
+            supported_cryptos.append({
+                'symbol': 'SATS',
+                'name': 'Satoshi',
+                'logo': btc_market.get('image') or cls._get_fallback_logo('bitcoin'),
+                'testnet_available': True,
+                'current_price': sats_price,
+                'market_cap': btc_market.get('market_cap', btc_price * 1000000000),
+                'price_change_percentage_24h': btc_market.get('price_change_percentage_24h', 0),
+                'coingecko_id': 'bitcoin',
+                'is_subunit': True,
+                'parent_currency': 'BTC',
+                'conversion_rate': 100000000
+            })
+            
+            # 3. Ajouter FBU en troisième
             fbu_rate = cls._get_fbu_rate()
             supported_cryptos.append({
                 'symbol': 'FBU',
@@ -77,9 +113,9 @@ class BlockchainService:
                 'coingecko_id': None
             })
             
-            # 3. Ajouter les autres cryptos
+            # 4. Ajouter les autres cryptos
             for crypto_symbol, crypto_info in crypto_mapping.items():
-                if crypto_symbol == 'BTC':  # Déjà ajouté
+                if crypto_symbol in ['BTC', 'SATS']:  # Déjà ajoutés
                     continue
                     
                 coingecko_id = crypto_info['id']
@@ -167,29 +203,66 @@ class BlockchainService:
     
     @classmethod
     def _get_fbu_rate(cls) -> float:
-        """Obtenir le taux FBU depuis YADIO (1 USD = X FBU)"""
+        """Obtenir le taux FBU avec fallbacks multiples (1 USD = X FBU)"""
+        cache_key = "usd_bif_rate"
+        cached_rate = cache.get(cache_key)
+        
+        if cached_rate:
+            return cached_rate
+        
+        # 1. Essayer ExchangeRate-API (plus fiable)
         try:
-            # Utiliser l'API convert pour obtenir le vrai taux: 1 USD = ? BIF
+            response = requests.get(
+                "https://api.exchangerate-api.com/v4/latest/USD",
+                timeout=5
+            )
+            if response.status_code == 200:
+                data = response.json()
+                bif_rate = data.get('rates', {}).get('BIF')
+                if bif_rate:
+                    cache.set(cache_key, bif_rate, 1800)  # Cache 30 min
+                    return bif_rate
+        except Exception as e:
+            logger.warning(f"ExchangeRate-API failed: {e}")
+        
+        # 2. Essayer Fixer.io (backup)
+        try:
+            response = requests.get(
+                "http://data.fixer.io/api/latest",
+                params={'access_key': 'your_key', 'symbols': 'BIF'},
+                timeout=5
+            )
+            if response.status_code == 200:
+                data = response.json()
+                if data.get('success') and 'BIF' in data.get('rates', {}):
+                    bif_rate = data['rates']['BIF']
+                    cache.set(cache_key, bif_rate, 1800)
+                    return bif_rate
+        except Exception as e:
+            logger.warning(f"Fixer.io failed: {e}")
+        
+        # 3. Essayer YADIO (original) avec timeout réduit
+        try:
             convert_data = YadioService.convert_currency(1, 'USD', 'BIF')
             if convert_data and 'result' in convert_data:
-                return convert_data['result']
-        except Exception:
-            pass
+                rate = convert_data['result']
+                cache.set(cache_key, rate, 1800)
+                return rate
+        except Exception as e:
+            logger.warning(f"YADIO convert failed: {e}")
         
-        # Fallback: essayer rate API avec USD/BIF
-        try:
-            usd_bif_data = YadioService.get_specific_rate('USD', 'BIF')
-            if usd_bif_data:
-                return usd_bif_data.get('rate', 7100)
-        except Exception:
-            pass
-        return 7100  # Fallback: 1 USD = 7100 FBU
+        # 4. Fallback statique avec taux réaliste
+        fallback_rate = 7100.0  # Taux approximatif USD/BIF
+        cache.set(cache_key, fallback_rate, 300)  # Cache court pour fallback
+        logger.info(f"Using fallback USD/BIF rate: {fallback_rate}")
+        return fallback_rate
     
     @classmethod
     def _get_fallback_cryptocurrencies(cls) -> List[Dict[str, Any]]:
         """Cryptos de fallback si les APIs échouent"""
         return [
             {'symbol': 'BTC', 'name': 'Bitcoin', 'logo': 'https://assets.coingecko.com/coins/images/1/large/bitcoin.png', 'testnet_available': True, 'current_price': 45000.0, 'market_cap': 945000000000, 'price_change_percentage_24h': 2.5, 'coingecko_id': 'bitcoin'},
+            {'symbol': 'SATS', 'name': 'Satoshi', 'logo': 'https://assets.coingecko.com/coins/images/1/large/bitcoin.png', 'testnet_available': True, 'current_price': 0.00045, 'market_cap': 945000000000, 'price_change_percentage_24h': 2.5, 'coingecko_id': 'bitcoin', 'is_subunit': True, 'parent_currency': 'BTC', 'conversion_rate': 100000000},
             {'symbol': 'FBU', 'name': 'Franc Burundais', 'logo': 'https://flagcdn.com/w320/bi.png', 'testnet_available': False, 'current_price': 0.00014, 'market_cap': 140000000, 'price_change_percentage_24h': 0.0, 'coingecko_id': None},
             {'symbol': 'ETH', 'name': 'Ethereum', 'logo': 'https://assets.coingecko.com/coins/images/279/large/ethereum.png', 'testnet_available': True, 'current_price': 2500.0, 'market_cap': 300000000000, 'price_change_percentage_24h': 1.8, 'coingecko_id': 'ethereum'},
             {'symbol': 'USDT', 'name': 'Tether USD', 'logo': 'https://assets.coingecko.com/coins/images/325/large/Tether-logo.png', 'testnet_available': False, 'current_price': 1.0, 'market_cap': 83000000000, 'price_change_percentage_24h': 0.01, 'coingecko_id': 'tether'},
@@ -208,8 +281,11 @@ class BlockchainService:
         try:
             wallet_data = None
             
-            if currency == 'BTC':
+            # SATS utilise la même infrastructure que BTC
+            if currency in ['BTC', 'SATS']:
                 wallet_data = cls._create_bitcoin_testnet_wallet(user_id)
+                if wallet_data and currency == 'SATS':
+                    wallet_data['currency'] = 'SATS'
             elif currency == 'ETH':
                 wallet_data = cls._create_ethereum_testnet_wallet(user_id)
             elif currency == 'FBU':
@@ -492,7 +568,12 @@ class BlockchainService:
     def prepare_transaction(cls, currency: str, from_address: str, to_address: str, amount: float, fee_level: str = 'standard') -> Dict[str, Any]:
         """Préparer une transaction avec gestion UTXO pour Bitcoin"""
         try:
-            if currency == 'BTC':
+            # SATS utilise la même infrastructure que BTC, convertir en BTC
+            if currency == 'SATS':
+                # Convertir SATS en BTC (1 BTC = 100,000,000 SATS)
+                btc_amount = amount / 100000000
+                return cls._prepare_bitcoin_transaction(from_address, to_address, btc_amount, fee_level)
+            elif currency == 'BTC':
                 return cls._prepare_bitcoin_transaction(from_address, to_address, amount, fee_level)
             elif currency == 'ETH':
                 return cls._prepare_ethereum_transaction(from_address, to_address, amount, fee_level)

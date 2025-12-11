@@ -60,15 +60,23 @@ class YadioService:
     @classmethod
     def convert_currency(cls, amount: float, from_currency: str, to_currency: str) -> Optional[Dict[str, Any]]:
         """Convertir un montant entre devises"""
+        cache_key = f"yadio_convert_{amount}_{from_currency}_{to_currency}"
+        cached_data = cache.get(cache_key)
+        
+        if cached_data:
+            return cached_data
+            
         try:
             url = f"{cls.BASE_URL}/convert/{amount}/{from_currency}/{to_currency}"
-            response = requests.get(url, timeout=10)
+            response = requests.get(url, timeout=3)  # Timeout réduit
             response.raise_for_status()
             
-            return response.json()
+            data = response.json()
+            cache.set(cache_key, data, cls.CACHE_TIMEOUT)
+            return data
             
         except requests.RequestException as e:
-            logger.error(f"Erreur YADIO convert API: {e}")
+            logger.warning(f"YADIO convert API timeout/error: {e}")
             return None
     
     @classmethod

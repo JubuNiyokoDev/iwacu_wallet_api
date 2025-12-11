@@ -295,7 +295,7 @@ def prepare_transaction(request):
 def transaction_limits(request, currency):
     """Obtenir les limites de transaction pour une devise"""
     try:
-        from ..wallet.models import Wallet
+        from wallet.models import Wallet
 
         try:
             wallet = Wallet.objects.get(

@@ -1,0 +1,375 @@
+{
+    "intents": [
+        {
+            "intent_name": "wallet_info",
+            "description": "L'utilisateur demande des informations générales sur le portefeuille.",
+            "training_phrases": [
+                "C'est quoi IwacuWallet?",
+                "Donne-moi des détails sur le portefeuille.",
+                "Explique-moi IwacuWallet.",
+                "Qu'est-ce que IwacuWallet?",
+                "Parle-moi du portefeuille.",
+                "Je voudrais en savoir plus sur IwacuWallet.",
+                "Infos sur le portefeuille s'il vous plaît.",
+                "Détails du portefeuille.",
+                "Présente-moi IwacuWallet.",
+                "J'aimerais connaître le portefeuille.",
+                "Donne-moi un aperçu d'IwacuWallet.",
+                "À quoi sert IwacuWallet?",
+                "Quel est l'objectif du portefeuille?",
+                "Quelles sont les fonctionnalités d'IwacuWallet?",
+                "Dites-m'en plus sur le portefeuille.",
+                "Infos générales sur IwacuWallet.",
+                "Peux-tu me décrire IwacuWallet?",
+                "Tout sur le portefeuille.",
+                "Une brève description d'IwacuWallet."
+            ],
+            "responses": {
+                "default": {
+                    "fr": "**IwacuWallet** est votre portefeuille numérique sécurisé pour gérer vos cryptomonnaies et vos FBU (Francs Burundais). Il vous permet d'envoyer, recevoir, échanger des crypto et effectuer des paiements en toute sécurité.",
+                    "rn": "**IwacuWallet** ni igikoresho cawe co kubika amafaranga ya digitale kugira ngo ucunge amafaranga ya crypto na FBU (Amafaranga y'u Burundi). Kiraguha uburyo bwo kohereza, kwakira, guhinduranya crypto no kwishura mu buryo bwizewe.",
+                    "en": "**IwacuWallet** is your secure digital wallet for managing your cryptocurrencies and FBU (Burundian Francs). It allows you to send, receive, exchange crypto and make payments securely."
+                }
+            }
+        },
+        {
+            "intent_name": "crypto_info",
+            "description": "L'utilisateur demande des informations sur les cryptomonnaies supportées.",
+            "training_phrases": [
+                "Quelles cryptos acceptez-vous?",
+                "Les monnaies supportées.",
+                "Je peux utiliser quelles cryptos?",
+                "Liste des cryptomonnaies disponibles.",
+                "Quels sont les tokens supportés?",
+                "BTC est-il accepté?",
+                "Puis-je utiliser Ethereum?",
+                "Quelles devises acceptez-vous?",
+                "Liste des crypto supportées.",
+                "Quels actifs puis-je gérer?",
+                "Les cryptos disponibles dans IwacuWallet.",
+                "Puis-je ajouter du Bitcoin?",
+                "Ethereum est supporté?",
+                "Quelles sont les crypto acceptées?"
+            ],
+            "responses": {
+                "default": {
+                    "fr": "IwacuWallet supporte actuellement **BTC (Bitcoin)**, **ETH (Ethereum)**, **FBU (Franc Burundais)** et d'autres tokens populaires. Nous ajoutons régulièrement de nouvelles cryptomonnaies selon la demande de nos utilisateurs.",
+                    "rn": "**IwacuWallet** irafasha **BTC (Bitcoin)**, **ETH (Ethereum)**, **FBU (Amafaranga y'u Burundi)** n'izindi tokens zikunzwe. Duhora duha izindi crypto bitewe n'ivyipfuzo vy'abakiriya bacu.",
+                    "en": "IwacuWallet currently supports **BTC (Bitcoin)**, **ETH (Ethereum)**, **FBU (Burundian Franc)** and other popular tokens. We regularly add new cryptocurrencies based on user demand."
+                }
+            }
+        },
+        {
+            "intent_name": "send_crypto",
+            "description": "L'utilisateur veut savoir comment envoyer des cryptomonnaies.",
+            "training_phrases": [
+                "Comment envoyer du Bitcoin?",
+                "Je veux transférer des crypto.",
+                "Comment faire un envoi?",
+                "Procédure pour envoyer des fonds.",
+                "Comment transférer vers une autre adresse?",
+                "Envoyer des ETH.",
+                "Comment faire un paiement en crypto?",
+                "Je veux envoyer de l'argent.",
+                "Procédure d'envoi de crypto.",
+                "Comment transférer des tokens?",
+                "Envoyer vers un autre wallet.",
+                "Comment faire une transaction sortante?",
+                "Je veux payer quelqu'un en crypto.",
+                "Comment envoyer des fonds?"
+            ],
+            "responses": {
+                "default": {
+                    "fr": "Pour envoyer des cryptomonnaies :\n\n1. **Sélectionnez** le portefeuille souhaité\n2. **Cliquez** sur 'Envoyer'\n3. **Entrez** l'adresse du destinataire\n4. **Saisissez** le montant\n5. **Confirmez** la transaction\n\n⚠️ Vérifiez toujours l'adresse avant d'envoyer !",
+                    "rn": "Kugira ngo wohereze amafaranga ya crypto:\n\n1. **Hitamo** igikoresho cawe\n2. **Kanda** kuri 'Kohereza'\n3. **Injiza** aderesi y'uwuhabwa\n4. **Injiza** amafaranga\n5. **Emeza** igikorwa\n\n⚠️ Senga neza aderesi imbere yo kohereza!",
+                    "en": "To send cryptocurrencies:\n\n1. **Select** the desired wallet\n2. **Click** on 'Send'\n3. **Enter** recipient's address\n4. **Enter** the amount\n5. **Confirm** the transaction\n\n⚠️ Always verify the address before sending!"
+                }
+            }
+        },
+        {
+            "intent_name": "receive_crypto",
+            "description": "L'utilisateur veut savoir comment recevoir des cryptomonnaies.",
+            "training_phrases": [
+                "Comment recevoir du Bitcoin?",
+                "Je veux recevoir des crypto.",
+                "Comment obtenir mon adresse?",
+                "Procédure pour recevoir des fonds.",
+                "Comment recevoir des ETH.",
+                "Comment partager mon adresse wallet?",
+                "Je veux recevoir un paiement.",
+                "Comment recevoir des tokens?",
+                "Adresse pour recevoir des crypto.",
+                "Comment recevoir de l'argent?",
+                "Procédure de réception.",
+                "Comment recevoir des transferts?",
+                "Je veux que quelqu'un m'envoie des crypto.",
+                "Comment recevoir des fonds?"
+            ],
+            "responses": {
+                "default": {
+                    "fr": "Pour recevoir des cryptomonnaies :\n\n1. **Sélectionnez** le portefeuille souhaité\n2. **Cliquez** sur 'Recevoir'\n3. **Copiez** votre adresse ou **scannez** le QR code\n4. **Partagez** l'adresse avec l'expéditeur\n\n📱 Votre adresse est unique à votre portefeuille !",
+                    "rn": "Kugira ngo wakire amafaranga ya crypto:\n\n1. **Hitamo** igikoresho cawe\n2. **Kanda** kuri 'Kwakira'\n3. **Koporora** aderesi yawe canke **skana** QR code\n4. **Sangira** aderesi n'uwo arahamwo\n\n📱 Aderesi yawe n'iyihariye ku gikoresho cawe!",
+                    "en": "To receive cryptocurrencies:\n\n1. **Select** the desired wallet\n2. **Click** on 'Receive'\n3. **Copy** your address or **scan** the QR code\n4. **Share** the address with the sender\n\n📱 Your address is unique to your wallet!"
+                }
+            }
+        },
+        {
+            "intent_name": "exchange_crypto",
+            "description": "L'utilisateur demande comment échanger des cryptomonnaies.",
+            "training_phrases": [
+                "Comment échanger des crypto?",
+                "Je veux swapper du BTC contre ETH.",
+                "Procédure d'échange.",
+                "Comment convertir des cryptos?",
+                "Échange BTC vers FBU.",
+                "Comment faire un swap?",
+                "Convertir des tokens.",
+                "Échange de devises.",
+                "Comment trader des crypto?",
+                "Swap de monnaies.",
+                "Convertir BTC en ETH.",
+                "Comment échanger des fonds?",
+                "Procédure de conversion.",
+                "Je veux échanger des crypto.",
+                "Comment faire un échange?"
+            ],
+            "responses": {
+                "default": {
+                    "fr": "Pour échanger des cryptomonnaies :\n\n1. **Allez** dans l'onglet 'Échange'\n2. **Sélectionnez** la crypto à échanger\n3. **Choisissez** la crypto cible\n4. **Entrez** le montant\n5. **Confirmez** l'échange\n\n💱 Les taux sont mis à jour en temps réel !",
+                    "rn": "Kugira ngo uhinduranye amafaranga ya crypto:\n\n1. **Ja** mu gice ca 'Guhinduranya'\n2. **Hitamo** crypto ukoze guhinduranya\n3. **Hitamo** crypto ugezweho\n4. **Injiza** amafaranga\n5. **Emeza** uguhinduranya\n\n💱 Ibiciro birahinduwe ako kanya!",
+                    "en": "To exchange cryptocurrencies:\n\n1. **Go** to the 'Exchange' tab\n2. **Select** the crypto to exchange\n3. **Choose** the target crypto\n4. **Enter** the amount\n5. **Confirm** the exchange\n\n💱 Rates are updated in real-time!"
+                }
+            }
+        },
+        {
+            "intent_name": "security_wallet",
+            "description": "L'utilisateur demande des informations sur la sécurité.",
+            "training_phrases": [
+                "Mon portefeuille est-il sécurisé?",
+                "Comment protéger mes crypto?",
+                "La sécurité d'IwacuWallet.",
+                "Mes fonds sont-ils en sécurité?",
+                "Comment sécuriser mon wallet?",
+                "Protection des données.",
+                "Sécurité des transactions.",
+                "Comment éviter les hacks?",
+                "Mes crypto sont-elles protégées?",
+                "Sécurité du portefeuille.",
+                "Comment sécuriser mes fonds?",
+                "Protection contre les voleurs.",
+                "Sécurité des paiements.",
+                "Comment garder mes crypto en sécurité?",
+                "Mesure de sécurité."
+            ],
+            "responses": {
+                "default": {
+                    "fr": "🛡️ **IwacuWallet** utilise plusieurs couches de sécurité :\n\n• **Chiffrement** de bout en bout\n• **Authentification** biométrique\n• **Clés privées** stockées localement\n• **Vérification** à deux facteurs\n• **Surveillance** 24/7\n\n🔐 Gardez vos phrases de récupération en sécurité !",
+                    "rn": "🛡️ **IwacuWallet** ikoresha ibintu vyinshi vyo kubungabunga umutekano:\n\n• **Guhisha** amakuru kuva hasi kugeza hejuru\n• **Kugenzura** akoresheje umubiri\n• **Amakuru y'ibanga** abikwa mu gikoresho cawe\n• **Kugenzura** kabiri\n• **Kugenzura** isaha 24/7\n\n🔐 Bika neza amagambo yo gusubiramo!",
+                    "en": "🛡️ **IwacuWallet** uses multiple security layers:\n\n• **End-to-end encryption**\n• **Biometric authentication**\n• **Private keys** stored locally\n• **Two-factor verification**\n• **24/7 monitoring**\n\n🔐 Keep your recovery phrases secure!"
+                }
+            }
+        },
+        {
+            "intent_name": "fees_costs",
+            "description": "L'utilisateur demande des informations sur les frais.",
+            "training_phrases": [
+                "Quels sont les frais?",
+                "Combien coûte un échange?",
+                "Frais de transaction.",
+                "Coût d'envoi de crypto.",
+                "Combien pour un swap?",
+                "Frais d'échange.",
+                "Prix des transactions.",
+                "Combien coûte l'envoi?",
+                "Frais de réseau.",
+                "Coût des transferts.",
+                "Combien pour recevoir?",
+                "Frais d'IwacuWallet.",
+                "Prix des échanges.",
+                "Combien coûte une transaction?",
+                "Frais et coûts."
+            ],
+            "responses": {
+                "default": {
+                    "fr": "Les frais varient selon le type de transaction :\n\n• **Envoi BTC/ETH** : Frais de réseau seulement\n• **Échange** : 0.5% du montant\n• **Dépôt FBU** : Gratuit\n• **Retrait FBU** : 1% maximum\n\n💰 Consultez les frais exacts avant chaque transaction !",
+                    "rn": "Ibiciro bishobora gutandukana bitewe n'ubwoko bw'igikorwa:\n\n• **Kohereza BTC/ETH** : Ibiciro vya murandasi gusa\n• **Guhinduranya** : 0.5% y'amafaranga\n• **Gushiramwo FBU** : Ubuntu\n• **Gukura FBU** : 1% ku mwanya\n\n💰 Raba ibiciro nyakuri imbere y'igikorwa cose!",
+                    "en": "Fees vary by transaction type:\n\n• **Send BTC/ETH** : Network fees only\n• **Exchange** : 0.5% of amount\n• **FBU Deposit** : Free\n• **FBU Withdrawal** : Maximum 1%\n\n💰 Check exact fees before each transaction!"
+                }
+            }
+        },
+        {
+            "intent_name": "create_wallet",
+            "description": "L'utilisateur veut savoir comment créer un portefeuille.",
+            "training_phrases": [
+                "Comment créer un wallet?",
+                "Je veux un nouveau portefeuille.",
+                "Procédure de création.",
+                "Comment ajouter une crypto?",
+                "Créer un portefeuille BTC.",
+                "Comment commencer?",
+                "Ajouter un wallet.",
+                "Procédure d'inscription.",
+                "Comment créer mon compte?",
+                "Nouveau portefeuille.",
+                "Comment ajouter des crypto?",
+                "Créer un wallet ETH.",
+                "Procédure pour commencer.",
+                "Comment s'inscrire?",
+                "Créer mon portefeuille."
+            ],
+            "responses": {
+                "default": {
+                    "fr": "Pour créer un portefeuille :\n\n1. **Téléchargez** IwacuWallet\n2. **Créez** votre compte\n3. **Configurez** la biométrie\n4. **Ajoutez** vos premières crypto\n5. **Sauvegardez** votre phrase de récupération\n\n🔑 Gardez votre phrase secrète et en sécurité !",
+                    "rn": "Kugira ngo ufungure igikoresho:\n\n1. **Manura** IwacuWallet\n2. **Fungura** konti yawe\n3. **Tegura** ugugenzura kw'umubiri\n4. **Ongera** crypto zawe za mbere\n5. **Bika** amagambo yo gusubiramo\n\n🔑 Bika amagambo yawe mu kibanga!",
+                    "en": "To create a wallet:\n\n1. **Download** IwacuWallet\n2. **Create** your account\n3. **Set up** biometrics\n4. **Add** your first crypto\n5. **Backup** your recovery phrase\n\n🔑 Keep your phrase secret and secure!"
+                }
+            }
+        },
+        {
+            "intent_name": "support_general",
+            "description": "Questions générales ou salutations.",
+            "training_phrases": [
+                "Bonjour",
+                "Salut",
+                "Comment ça va?",
+                "J'ai une question.",
+                "J'ai besoin d'aide.",
+                "Que pouvez-vous faire?",
+                "Merci beaucoup.",
+                "Bonjour IwacuBot.",
+                "Salut le bot.",
+                "Je voudrais de l'aide.",
+                "J'ai une requête.",
+                "Comment ça marche?",
+                "C'est quoi IwacuWallet?",
+                "Qui êtes-vous?",
+                "Je ne comprends pas.",
+                "D'accord, merci."
+            ],
+            "responses": {
+                "greeting": {
+                    "fr": "Bonjour ! Je suis IwacuBot, votre assistant virtuel pour IwacuWallet. Comment puis-je vous aider avec votre portefeuille crypto aujourd'hui ?",
+                    "rn": "Mwaramutse! Ndi IwacuBot, umufasha wanyu wo kuri murandasi kuri IwacuWallet. None, nokufasha gute kuri gikoresho cawe ca crypto uno musi?",
+                    "en": "Hello! I'm IwacuBot, your virtual assistant for IwacuWallet. How can I help you with your crypto wallet today?"
+                },
+                "thanks": {
+                    "fr": "De rien ! N'hésitez pas si vous avez d'autres questions sur IwacuWallet.",
+                    "rn": "Nta kintu! Ntugatinerane niba ufise ibindi bibazo kuri IwacuWallet.",
+                    "en": "You're welcome! Feel free to ask if you have any other questions about IwacuWallet."
+                }
+            }
+        },
+        {
+            "intent_name": "balance_check",
+            "description": "L'utilisateur veut vérifier son solde.",
+            "training_phrases": [
+                "Quel est mon solde?",
+                "Combien j'ai dans mon wallet?",
+                "Vérifier mon solde.",
+                "Mon argent disponible.",
+                "Combien de BTC j'ai?",
+                "Solde de mon portefeuille.",
+                "Voir mes fonds.",
+                "Combien j'ai?",
+                "Mon solde actuel.",
+                "Vérifier mes crypto.",
+                "Combien de FBU?",
+                "Voir mon argent.",
+                "Solde disponible.",
+                "Combien ai-je?",
+                "Mon portefeuille contient combien?"
+            ],
+            "responses": {
+                "default": {
+                    "fr": "Pour vérifier votre solde :\n\n1. **Ouvrez** IwacuWallet\n2. **Allez** sur le tableau de bord\n3. **Sélectionnez** le portefeuille souhaité\n4. **Consultez** le solde affiché\n\n💰 Tous vos soldes sont visibles en temps réel !",
+                    "rn": "Kugira ngo umenye amafaranga ufise:\n\n1. **Fungura** IwacuWallet\n2. **Ja** ku murongo w'ibintu\n3. **Hitamo** igikoresho ukoze\n4. **Raba** amafaranga yanditswe\n\n💰 Amafaranga yawe yose iraboneka ako kanya!",
+                    "en": "To check your balance:\n\n1. **Open** IwacuWallet\n2. **Go** to the dashboard\n3. **Select** the desired wallet\n4. **View** the displayed balance\n\n💰 All your balances are visible in real-time!"
+                }
+            }
+        },
+        {
+            "intent_name": "transaction_history",
+            "description": "L'utilisateur veut voir son historique de transactions.",
+            "training_phrases": [
+                "Mon historique de transactions.",
+                "Voir mes transactions.",
+                "Historique des échanges.",
+                "Mes dernières opérations.",
+                "Liste de mes transferts.",
+                "Historique des paiements.",
+                "Voir mes échanges.",
+                "Mes transactions récentes.",
+                "Historique des envois.",
+                "Liste des opérations.",
+                "Voir l'historique.",
+                "Mes échanges passés.",
+                "Historique des réceptions.",
+                "Liste des transactions.",
+                "Voir mes opérations."
+            ],
+            "responses": {
+                "default": {
+                    "fr": "Pour consulter votre historique :\n\n1. **Ouvrez** IwacuWallet\n2. **Cliquez** sur 'Historique'\n3. **Filtrez** par date ou type\n4. **Sélectionnez** une transaction pour détails\n\n📊 Toutes vos transactions sont sauvegardées !",
+                    "rn": "Kugira ngo urabe ibikorwa vyawe:\n\n1. **Fungura** IwacuWallet\n2. **Kanda** kuri 'Ibikorwa'\n3. **Toranya** ku itari canke ubwoko\n4. **Hitamo** igikorwa kugira ngo umenye neza\n\n📊 Ibikorwa vyawe vyose birabitswe!",
+                    "en": "To view your history:\n\n1. **Open** IwacuWallet\n2. **Click** on 'History'\n3. **Filter** by date or type\n4. **Select** a transaction for details\n\n📊 All your transactions are saved!"
+                }
+            }
+        },
+        {
+            "intent_name": "backup_recovery",
+            "description": "L'utilisateur demande comment sauvegarder ou récupérer son portefeuille.",
+            "training_phrases": [
+                "Comment sauvegarder mon wallet?",
+                "Phrase de récupération.",
+                "Comment récupérer mon portefeuille?",
+                "Sauvegarde de sécurité.",
+                "Perte de téléphone.",
+                "Comment restaurer mon wallet?",
+                "Phrase secrète.",
+                "Sauvegarder mes crypto.",
+                "Récupération de portefeuille.",
+                "Comment récupérer l'accès?",
+                "Sauvegarde des clés.",
+                "Perdu mon téléphone.",
+                "Comment restaurer?",
+                "Phrase de récupération.",
+                "Sauvegarder le portefeuille."
+            ],
+            "responses": {
+                "default": {
+                    "fr": "🔐 **Sauvegarde et récupération** :\n\n• **Phrase de récupération** : 12 mots générés à la création\n• **Stockez-la** hors ligne et en sécurité\n• **Pour restaurer** : Réinstallez l'app et utilisez la phrase\n\n⚠️ Sans la phrase, vos fonds sont perdus définitivement !",
+                    "rn": "🔐 **Kubika no gusubiramo** :\n\n• **Amagambo yo gusubiramo** : Amagambo 12 akorerwa igihe ufungura\n• **Bika** aho atari kuri internet kandi mu buryo bwizewe\n• **Kugira ngo usubire** : Subiramwo app hanyuma ukoreshe amagambo\n\n⚠️ Ata magambo, amafaranga yawe arapfuye burundu!",
+                    "en": "🔐 **Backup and recovery** :\n\n• **Recovery phrase** : 12 words generated at creation\n• **Store it** offline and securely\n• **To restore** : Reinstall the app and use the phrase\n\n⚠️ Without the phrase, your funds are lost forever!"
+                }
+            }
+        },
+        {
+            "intent_name": "contact_support",
+            "description": "L'utilisateur veut contacter le support.",
+            "training_phrases": [
+                "Comment contacter le support?",
+                "J'ai besoin d'aide urgente.",
+                "Support client.",
+                "Comment joindre l'assistance?",
+                "Aide technique.",
+                "Problème avec mon wallet.",
+                "Support IwacuWallet.",
+                "Comment obtenir de l'aide?",
+                "Assistance utilisateur.",
+                "Contacter l'équipe.",
+                "Besoin d'aide.",
+                "Support technique.",
+                "Comment signaler un problème?",
+                "Aide pour IwacuWallet.",
+                "Contacter le support."
+            ],
+            "responses": {
+                "default": {
+                    "fr": "Pour contacter le support IwacuWallet :\n\n📧 **Email** : support@iwacuwallet.com\n💬 **Chat** : Moi-même !\n📱 **Téléphone** : +257 XX XX XX XX\n\n⏰ Disponible 24/7 pour vos questions !",
+                    "rn": "Kugira ngo uhure n'ugufasha kwa IwacuWallet:\n\n📧 **E-mail** : support@iwacuwallet.com\n💬 **Chat** : Jewe ubwanje!\n📱 **Telefone** : +257 XX XX XX XX\n\n⏰ Turahari isaha 24/7 ku bibazo vyawe!",
+                    "en": "To contact IwacuWallet support:\n\n📧 **Email** : support@iwacuwallet.com\n💬 **Chat** : Me!\n📱 **Phone** : +257 XX XX XX XX\n\n⏰ Available 24/7 for your questions!"
+                }
+            }
+        }
+    ]
+}

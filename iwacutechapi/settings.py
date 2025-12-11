@@ -1,5 +1,9 @@
 from pathlib import Path
 import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 try:
     from decouple import config
@@ -20,7 +24,7 @@ SECRET_KEY = config("SECRET_KEY", default="replace_me")
 DEBUG = config("DEBUG", default=False, cast=bool)
 
 ALLOWED_HOSTS = config(
-    "ALLOWED_HOSTS", default="umuhoratech.btcshule.com,192.168.0.203"
+    "ALLOWED_HOSTS", default="umuhoratech.btcshule.com,192.168.43.117"
 ).split(",")
 
 INSTALLED_APPS = [
@@ -37,6 +41,7 @@ INSTALLED_APPS = [
     "wallet",
     "transactions",
     "core",
+    "chatbot",
 ]
 
 MIDDLEWARE = [
@@ -190,3 +195,8 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 60.0,  # chaque minute
     },
 }
+
+
+# API Keys (via .env)
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")

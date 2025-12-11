@@ -1,8 +1,10 @@
 from rest_framework import serializers
-from .models import Wallet, UTXO, ExchangeRate
+from .models import Wallet, UTXO, ExchangeRate, Invoice
 from core.services.blockchain_service import BlockchainService
 from decimal import Decimal
 import logging
+
+# Import Decimal at module level for use in serializers
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +23,9 @@ class WalletSerializer(serializers.ModelSerializer):
         available = obj.get_available_balance()
         if obj.currency in ['BTC', 'BCT']:
             return f"{available:.8f} {obj.currency}"
+        elif obj.currency == 'SATS':
+            # Afficher en SATS (nombre entier)
+            return f"{int(available):,} SATS"
         elif obj.currency == 'FBU':
             return f"{available:,.0f} FBU"
         else:
@@ -95,12 +100,61 @@ class WalletBalanceSerializer(serializers.Serializer):
                 result[currency] = total
         
         return result
+
+class InvoiceSerializer(serializers.ModelSerializer):
+    wallet_address = serializers.CharField(source='wallet.address', read_only=True)
+    wallet_currency = serializers.CharField(source='wallet.currency', read_only=True)
+    is_expired = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = Invoice
+        fields = (
+            'id', 'wallet', 'wallet_address', 'wallet_currency', 'amount', 'currency',
+            'label', 'message', 'bip21_uri', 'status', 'transaction',
+            'expires_at', 'created_at', 'updated_at', 'paid_at', 'is_expired'
+        )
+        read_only_fields = ('id', 'bip21_uri', 'status', 'transaction', 'paid_at', 'created_at', 'updated_at')
+    
+    def get_is_expired(self, obj):
+        return obj.is_expired()
+
+class InvoiceCreateSerializer(serializers.Serializer):
+    wallet_id = serializers.UUIDField()
+    amount = serializers.DecimalField(max_digits=18, decimal_places=8)
+    label = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    message = serializers.CharField(required=False, allow_blank=True)
+    expires_in_hours = serializers.IntegerField(required=False, default=24)
+    
+    def validate_wallet_id(self, value):
+        user = self.context['request'].user
+        try:
+            wallet = Wallet.objects.get(id=value, user=user, is_active=True)
+            return value
+        except Wallet.DoesNotExist:
+            raise serializers.ValidationError("Wallet ntabwo ihari cyangwa ntiyawe")
+    
+    def validate_amount(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Amafaranga agomba kuba hejuru ya 0")
+        return value
     
 class SendCryptoSerializer(serializers.Serializer):
-    to_address = serializers.CharField(max_length=255)
-    amount = serializers.DecimalField(max_digits=18, decimal_places=8, coerce_to_string=False)
+    recipient = serializers.CharField(max_length=255, help_text="Adresse, Invoice ID, ou @username")
+    amount = serializers.DecimalField(
+        max_digits=18, 
+        decimal_places=8, 
+        coerce_to_string=False,
+        min_value=Decimal('0.00000001'),
+        required=False,  # Optionnel si invoice fourni
+        error_messages={
+            'min_value': 'Montant trop petit. Minimum: 0.00000001'
+        }
+    )
     currency = serializers.CharField(max_length=10)
     memo = serializers.CharField(required=False, allow_blank=True, default='')
+    
+    # Champs legacy pour compatibilité
+    to_address = serializers.CharField(max_length=255, required=False, write_only=True)
     
     def validate_currency(self, value):
         # Vérifier si la devise est supportée
@@ -111,6 +165,18 @@ class SendCryptoSerializer(serializers.Serializer):
             raise serializers.ValidationError(f"Devise {value} ntiyemewe")
         
         return value
+    
+    def validate(self, attrs):
+        # Support legacy: si to_address fourni, l'utiliser comme recipient
+        if 'to_address' in attrs and not attrs.get('recipient'):
+            attrs['recipient'] = attrs['to_address']
+        
+        if not attrs.get('recipient'):
+            raise serializers.ValidationError({
+                'recipient': 'Recipient (adresse/invoice/username) ni ngombwa'
+            })
+        
+        return attrs
     
     def validate_amount(self, value):
         if value <= 0:

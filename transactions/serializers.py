@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Transaction, Exchange, TransactionInput, TransactionOutput
+from .models import Transaction, Exchange, TransactionInput, TransactionOutput, MobileMoneyTransaction, SwapTransaction
 from wallet.models import Wallet
 
 class TransactionSerializer(serializers.ModelSerializer):
@@ -27,7 +27,10 @@ class TransactionSerializer(serializers.ModelSerializer):
         type_map = {
             'SEND': 'Kohereza',
             'RECEIVE': 'Kwakira',
-            'EXCHANGE': 'Guhindura'
+            'EXCHANGE': 'Guhindura',
+            'DEPOSIT': 'Kwinjiza',
+            'WITHDRAWAL': 'Gukuramo',
+            'SWAP': 'Swap'
         }
         return type_map.get(obj.transaction_type, obj.transaction_type)
 
@@ -43,9 +46,11 @@ class ExchangeSerializer(serializers.ModelSerializer):
         )
 
 class CreateExchangeSerializer(serializers.Serializer):
-    from_currency = serializers.ChoiceField(choices=['BCT', 'FBU', 'USDT'])
-    to_currency = serializers.ChoiceField(choices=['BCT', 'FBU', 'USDT'])
-    amount = serializers.DecimalField(max_digits=18, decimal_places=8)
+    from_currency = serializers.CharField(max_length=10)
+    to_currency = serializers.CharField(max_length=10)
+    amount = serializers.DecimalField(max_digits=18, decimal_places=8, min_value=0.00000001)
+    destination_address = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    swap_type = serializers.CharField(max_length=20, required=False, default='auto')
     
     def validate(self, attrs):
         if attrs['from_currency'] == attrs['to_currency']:
@@ -97,3 +102,90 @@ class TransactionDetailSerializer(serializers.ModelSerializer):
             'EXCHANGE': 'Guhindura'
         }
         return type_map.get(obj.transaction_type, obj.transaction_type)
+
+class MobileMoneyTransactionSerializer(serializers.ModelSerializer):
+    status_display = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = MobileMoneyTransaction
+        fields = (
+            'id', 'provider', 'transaction_type', 'amount', 'fee',
+            'phone_number', 'provider_transaction_id', 'status', 'status_display',
+            'created_at', 'completed_at'
+        )
+        read_only_fields = ('id', 'provider_transaction_id', 'status', 'created_at', 'completed_at')
+    
+    def get_status_display(self, obj):
+        status_map = {
+            'PENDING': 'Itegereje',
+            'PROCESSING': 'Irakora',
+            'COMPLETED': 'Byarangiye',
+            'FAILED': 'Byanze',
+            'CANCELLED': 'Byahagaritswe'
+        }
+        return status_map.get(obj.status, obj.status)
+
+class CreateMobileMoneyDepositSerializer(serializers.Serializer):
+    provider = serializers.ChoiceField(choices=['LUMICASH', 'ECOCASH', 'MOBICASH'])
+    amount = serializers.DecimalField(max_digits=18, decimal_places=2, min_value=1000)
+    phone_number = serializers.CharField(max_length=20)
+    
+    def validate_phone_number(self, value):
+        # Valider le format du numéro de téléphone burundais
+        if not value.startswith('+257') and not value.startswith('257'):
+            if not value.startswith('6') and not value.startswith('7'):
+                raise serializers.ValidationError("Numéro de téléphone invalide")
+        return value
+
+class CreateMobileMoneyWithdrawalSerializer(serializers.Serializer):
+    provider = serializers.ChoiceField(choices=['LUMICASH', 'ECOCASH', 'MOBICASH'])
+    amount = serializers.DecimalField(max_digits=18, decimal_places=2, min_value=1000)
+    phone_number = serializers.CharField(max_length=20)
+    
+    def validate_phone_number(self, value):
+        if not value.startswith('+257') and not value.startswith('257'):
+            if not value.startswith('6') and not value.startswith('7'):
+                raise serializers.ValidationError("Numéro de téléphone invalide")
+        return value
+
+class SwapTransactionSerializer(serializers.ModelSerializer):
+    from_currency = serializers.CharField(source='from_wallet.currency', read_only=True)
+    to_currency = serializers.CharField(source='to_wallet.currency', read_only=True)
+    status_display = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = SwapTransaction
+        fields = (
+            'id', 'from_currency', 'to_currency', 'from_amount', 'to_amount',
+            'exchange_rate', 'fee', 'fee_currency', 'is_fbu_swap',
+            'status', 'status_display', 'created_at', 'completed_at'
+        )
+    
+    def get_status_display(self, obj):
+        status_map = {
+            'PENDING': 'Itegereje',
+            'CONFIRMED': 'Yemejwe',
+            'FAILED': 'Yananiwe',
+            'CANCELLED': 'Yahagaritswe'
+        }
+        return status_map.get(obj.status, obj.status)
+
+class CreateSwapSerializer(serializers.Serializer):
+    from_currency = serializers.CharField(max_length=10)
+    to_currency = serializers.CharField(max_length=10)
+    from_amount = serializers.DecimalField(max_digits=18, decimal_places=8, min_value=0.00000001)
+    
+    def validate(self, attrs):
+        if attrs['from_currency'] == attrs['to_currency']:
+            raise serializers.ValidationError("Ntushobora guhindura ifaranga rimwe")
+        
+        if attrs['from_amount'] <= 0:
+            raise serializers.ValidationError("Amafaranga agomba kuba menshi ya zeru")
+        
+        return attrs
+
+class SwapQuoteSerializer(serializers.Serializer):
+    """Pour obtenir un devis de swap sans l'exécuter"""
+    from_currency = serializers.CharField(max_length=10)
+    to_currency = serializers.CharField(max_length=10)
+    from_amount = serializers.DecimalField(max_digits=18, decimal_places=8, min_value=0.00000001)

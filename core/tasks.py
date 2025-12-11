@@ -37,6 +37,8 @@ def sync_user_wallets(user_id):
         logger.error(f"Erreur sync user {user_id}: {e}")
         return f"Erreur: {e}"
 
+# Cette tâche n'est plus nécessaire car les transactions sont envoyées immédiatement
+
 @shared_task
 def check_pending_transactions():
     """Vérifier le statut des transactions en attente sur la blockchain"""
@@ -53,23 +55,25 @@ def check_pending_transactions():
                 
             try:
                 if tx.currency == 'BTC':
-                    # Vérifier sur BlockCypher testnet
-                    url = f"https://api.blockcypher.com/v1/btc/test3/txs/{tx.txid}"
+                    # Vérifier sur Blockstream (pas de limite API)
+                    url = f"https://blockstream.info/testnet/api/tx/{tx.txid}"
                     response = requests.get(url, timeout=10)
                     
                     if response.status_code == 200:
                         data = response.json()
-                        confirmations = data.get('confirmations', 0)
                         
-                        if confirmations >= 1:
+                        # Vérifier si la transaction est confirmée
+                        if data.get('status', {}).get('confirmed'):
+                            confirmations = data.get('status', {}).get('block_height', 0)
+                            
                             tx.status = 'CONFIRMED'
                             tx.confirmations = confirmations
-                            tx.block_height = data.get('block_height')
+                            tx.block_height = data.get('status', {}).get('block_height')
                             tx.save()
                             
-                            logger.info(f"✅ Transaction BTC {tx.txid} confirmée ({confirmations} confirmations)")
+                            logger.info(f"✅ Transaction BTC {tx.txid} confirmée")
                             
-                            # Synchroniser le solde depuis la blockchain pour les deux wallets
+                            # Synchroniser le solde depuis la blockchain
                             if tx.from_wallet:
                                 BlockchainSyncService.sync_wallet_balance(tx.from_wallet)
                                 logger.info(f"💰 Solde expéditeur synchronisé: {tx.from_wallet.balance}")

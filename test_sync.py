@@ -1,0 +1,15 @@
+#!/usr/bin/env python
+import os
+import django
+import sys
+
+# Setup Django
+sys.path.append(os.path.dirname(__file__))
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "iwacutechapi.settings")
+django.setup()
+
+from core.services.blockchain_sync_service import BlockchainSyncService
+
+print("Testing sync_all_wallets...")
+BlockchainSyncService.sync_all_wallets()
+print("Sync completed.")

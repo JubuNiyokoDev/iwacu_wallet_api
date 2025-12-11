@@ -213,6 +213,63 @@ L'API implémente correctement le modèle UTXO pour Bitcoin :
 3. **Gestion des entrées/sorties** - Transactions avec inputs et outputs
 4. **Prévention double dépense** - UTXO marqués comme dépensés
 
+---
+
+## ⚠️ IMPORTANT: Configuration des Pools de Liquidité
+
+### Pour les Swaps FBU ↔ Crypto
+
+Les swaps utilisent des **pools de liquidité avec de VRAIS crypto**. Vous devez:
+
+1. **Créer un utilisateur pool** (admin):
+```bash
+python manage.py createsuperuser --username pool --email pool@iwacuwallet.com
+```
+
+2. **Créer des wallets pour le pool**:
+```python
+# Dans Django shell
+from accounts.models import User
+from wallet.models import Wallet
+from core.services.blockchain_service import BlockchainService
+
+pool_user = User.objects.get(username='pool')
+
+# Créer wallet BTC pour le pool
+btc_data = BlockchainService.create_wallet_address('BTC', pool_user.id)
+btc_wallet = Wallet.objects.create(
+    user=pool_user,
+    currency='BTC',
+    address=btc_data['address'],
+    private_key_encrypted=btc_data['private_key_encrypted'],
+    public_key=btc_data['public_key'],
+    network='testnet'
+)
+```
+
+3. **Alimenter le pool avec de vrais fonds testnet**:
+   - BTC testnet: https://testnet-faucet.mempool.co/
+   - Envoyer au moins 0.1 BTC testnet à l'adresse du pool
+
+4. **Mettre à jour le solde du pool**:
+```python
+from wallet.models import LiquidityPool
+from decimal import Decimal
+
+pool = LiquidityPool.objects.create(
+    currency='BTC',
+    balance=Decimal('0.1')  # Montant réel reçu
+)
+```
+
+### Vérification
+```bash
+# Vérifier le statut des pools
+curl -H "Authorization: Bearer <token>" http://localhost:8000/api/transactions/pool-status/
+```
+
+---
+
 ## 🚀 Déploiement
 
 ### Production avec Gunicorn

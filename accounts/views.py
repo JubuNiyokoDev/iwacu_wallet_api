@@ -49,7 +49,7 @@ class RegisterView(generics.CreateAPIView):
 Muraho {user.username},
 
 Kanda kuri link ikurikira kugira ngo wemeze email yawe:
-http://192.168.0.203:8000/api/auth/verify-email/{token}/
+http://192.168.43.117:8000/api/auth/verify-email/{token}/
 
 Murakoze,
 IwacuTech Team
@@ -260,7 +260,7 @@ def resend_verification_email(request):
 Muraho {user.username},
 
 Kanda kuri link ikurikira kugira ngo wemeze email yawe:
-http://192.168.0.203:8000/api/auth/verify-email/{verification.token}/
+http://192.168.43.117:8000/api/auth/verify-email/{verification.token}/
 
 Murakoze,
 IwacuTech Team
@@ -328,7 +328,7 @@ def forgot_password(request):
 Muraho {user.username},
 
 Kanda kuri link ikurikira kugira ngo uhindure ijambo ry'ibanga:
-http://192.168.0.203:8000/api/auth/reset-password/{reset_token.token}/
+http://192.168.43.117:8000/api/auth/reset-password/{reset_token.token}/
 
 Link izarangira mu isaha 1.
 
